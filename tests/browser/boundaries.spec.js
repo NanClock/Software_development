@@ -113,6 +113,7 @@ test("stages 7–8: actual outbound privacy, cancelled slow request cannot write
       JSON.stringify({
         url: "https://model.test/v1/chat/completions",
         model: "test",
+        key: "test-only-not-real",
         timeout: 1500,
       }),
     );

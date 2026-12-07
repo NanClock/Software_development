@@ -1,5 +1,6 @@
 import { guard } from "../core/planning.js";
 import { extractActions } from "../core/model-actions.js";
+import { contextMessages } from "../core/chat-history.js";
 export function contextFor(p, records, selected, history, privacy) {
   const context = {};
   for (const key of ["age", "sex", "height", "weight", "bodyFat", "tags"])
@@ -13,10 +14,7 @@ export function contextFor(p, records, selected, history, privacy) {
       source,
     }));
   if (privacy.plans) context.plans = selected;
-  if (privacy.history)
-    context.history = history
-      .slice(-6)
-      .map(({ role, text }) => ({ role, content: text }));
+  if (privacy.history) context.history = contextMessages(history);
   return context;
 }
 export function localReply(text) {
@@ -32,7 +30,9 @@ export async function converse({
   fetcher = fetch,
 }) {
   const fallback = (reason) => ({
-    text: localReply(text),
+    text:
+      "本次未能获得联网模型回答。你可以稍后重试，或先查看 App建议 中按当前记录生成的本地选项。连接状态：" +
+      reason,
     reason,
     actions: [],
   });
@@ -63,9 +63,16 @@ export async function converse({
           {
             role: "system",
             content:
-              "你是温和的日常陪伴助手。不要诊断、开药或提供危险健康建议。仅使用授权资料：" +
-              JSON.stringify(context),
+              "你是缓缓的日常健康陪伴助手。根据用户本次问题与已授权资料给出具体、自然的中文回应，不重复模板。先理解问题，缺少关键资料时提出一个必要问题；有资料时说明与用户情况相关的可选行动及原因。不要诊断、开药或提供危险健康建议。估算指标不是实测。仅使用授权资料：" +
+              JSON.stringify(
+                Object.fromEntries(
+                  Object.entries(context).filter(([key]) => key !== "history"),
+                ),
+              ),
           },
+          ...(context.history || []).filter((m) =>
+            ["user", "assistant"].includes(m.role),
+          ),
           { role: "user", content: text },
         ],
       }),

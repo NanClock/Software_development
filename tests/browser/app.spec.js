@@ -32,8 +32,10 @@ test("stages 1–6: layout, profiles, demo, watch, plans, reload and backup atom
     "测试学生",
   );
   await expect(page.locator("body")).toHaveClass("large");
-  await page.getByRole("button", { name: "可选行动", exact: true }).click();
-  await expect(page.getByText("家常均衡三餐", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "App建议", exact: true }).click();
+  await expect(
+    page.getByText("今晚给睡眠多留一点时间", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "采纳", exact: true }).first().click();
   await expect(page.getByText("已记录：采纳")).toBeVisible();
   await page.getByRole("button", { name: "数据与档案", exact: true }).click();
@@ -70,7 +72,7 @@ test("stages 1–6: layout, profiles, demo, watch, plans, reload and backup atom
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
   expect(errors).toEqual([]);
 });
-test("stage 7: offline local reply, manual validation, no cross-profile leak", async ({
+test("stage 7: guided model setup and network reply, manual validation, no cross-profile leak", async ({
   page,
 }) => {
   await page.goto("/");
@@ -78,7 +80,27 @@ test("stage 7: offline local reply, manual validation, no cross-profile leak", a
   await page.getByRole("button", { name: "聊一聊", exact: true }).click();
   await page.locator("#chat-text").fill("今天有点累");
   await page.getByRole("button", { name: "发送", exact: true }).click();
-  await expect(page.getByText(/听起来你想/)).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("连接 DeepSeek");
+  await page.locator("[name=key]").fill("test-only-not-real");
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.route("https://api.deepseek.com/**", (route) =>
+    route.fulfill({
+      json: {
+        choices: [
+          {
+            message: {
+              content: "你提到今天有点累，可以告诉我昨晚睡了多久吗？",
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.locator("#chat-text").fill("今天有点累");
+  await page.getByRole("button", { name: "发送", exact: true }).click();
+  await expect(
+    page.getByText("你提到今天有点累，可以告诉我昨晚睡了多久吗？"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "＋ 新建" }).click();
   await page.locator("[name=name]").fill("乙");
   await page.getByRole("button", { name: "保存", exact: true }).click();

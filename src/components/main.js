@@ -30,10 +30,28 @@ export function timeline(records, activities, now) {
       "",
     )}<text x="0" y="170">24小时前</text><text x="540" y="170">现在</text></svg>`;
 }
-export function metricCards(records) {
-  return ["heartRate", "sleep", "steps", "weight", "bodyFat"]
+export function metricCards(records, profile = {}) {
+  const displayRecords = [...records];
+  if (
+    !records.some((r) => r.type === "weight") &&
+    Number.isFinite(profile.weight) &&
+    profile.weightTime
+  )
+    displayRecords.push({
+      type: "weight",
+      value: profile.weight,
+      timestamp: profile.weightTime,
+      source: "measured",
+    });
+  return [
+    "heartRate",
+    "sleep",
+    "steps",
+    "weight",
+    ...(records.some((r) => r.type === "bodyFat") ? ["bodyFat"] : []),
+  ]
     .map((type) => {
-      const r = records
+      const r = displayRecords
         .filter((r) => r.type === type)
         .sort((a, b) => b.timestamp - a.timestamp)[0];
       return `<div><small>${{ heartRate: "心率 · bpm", sleep: "睡眠 · 小时", steps: "步数", weight: "体重 · kg", bodyFat: "体脂 · %" }[type]}</small><h2>${r ? e(r.value) : "—"} <span class="pill">${SOURCES[r?.source || "missing"]}</span></h2>${r ? `<small>${new Date(r.timestamp).toLocaleString()}</small>` : ""}</div>`;

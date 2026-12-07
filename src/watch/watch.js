@@ -1,6 +1,6 @@
 export function watchView(page, state) {
   if (page === 0)
-    return `<small>此刻，与自己在一起</small><div class="score">${state.score ?? "—"}</div><p>身心状态 · 非医疗评估</p><button data-action="watch-next">记录此刻感受 →</button>`;
+    return `<small>此刻，与自己在一起</small><div class="watch-face">${state.stress.emoji}</div><div class="mini-ring"><strong>${state.stress.value ?? "—"}</strong><small>压力参考 · 规则估算</small></div><h3>${state.stress.label}</h3><p>${state.stress.advice}</p><button class="primary" data-action="watch-input">＋ 输入手表数据</button><p><button data-action="watch-next">记录此刻感受 →</button></p>`;
   if (page === 1)
     return `<h3>此刻感觉怎么样？</h3><p class="muted">心情与精力 · 1低—5高</p><div class="row">${[1, 2, 3, 4, 5].map((n) => `<button data-action="mood" data-value="${n}">${n}</button>`).join("")}</div>`;
   if (page === 2)
